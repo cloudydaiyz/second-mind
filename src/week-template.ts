@@ -210,7 +210,7 @@ Object.assign(globalThis, {
 });
 
 export function getWeekTemplateMenu() {
-  return ui.createMenu('Week Template')
+  return ui.createMenu('Update Week Template')
     .addItem('Update Current Week', 'updateCurrentWeekDates')
     .addItem('Update Upcoming Week', 'updateUpcomingWeekDates')
     .addItem('Update Custom Week', 'updateCustomWeekDates');

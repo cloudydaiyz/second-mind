@@ -276,7 +276,7 @@ Object.assign(globalThis, {
 });
 
 export function getTodayMenu() {
-  return ui.createMenu('Today')
+  return ui.createMenu('Move Today')
     .addItem('Move to next Daily Bookmark', 'moveTodayToNextDailyBookmark')
     .addItem('Move to next bookmark', 'moveTodayToNextBookmark')
     .addItem('Replace next bookmark', 'replaceNextBookmarkWithToday')
