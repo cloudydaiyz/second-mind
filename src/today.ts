@@ -1,3 +1,5 @@
+import { body, documentTab, doc, ui } from "./utils";
+
 const MOVE_TO_CUSTOM_BOOKMARK_TITLE = "Move to custom bookmark";
 const REPLACE_CUSTOM_BOOKMARK_TITLE = "Replace custom bookmark";
 const DAILY_BOOKMARK_TEXT = "Daily Bookmark";
@@ -92,8 +94,6 @@ function moveToElement(
   replace = false,
 ) {
   console.log("srcElement text", srcElement.element.asText().getText());
-  const body = DocumentApp.getActiveDocument().getBody();
-
   let srcIndex = srcElement.index;
   let dstIndex = dstElement.index;
   if (replace) {
@@ -148,9 +148,6 @@ function getBookmarkInfoById(id?: string, fromElements?: ElementInfo[]): Element
   }
 
   if (!fromElements) {
-    const doc = DocumentApp.getActiveDocument();
-    const body = doc.getBody();
-    const documentTab = doc.getActiveTab().asDocumentTab();
     fromElements = getAllBookmarks(body, documentTab);
   }
 
@@ -163,9 +160,6 @@ function getBookmarkInfoById(id?: string, fromElements?: ElementInfo[]): Element
 }
 
 function findNextDailyBookmark(today: ElementInfo) {
-  const doc = DocumentApp.getActiveDocument();
-  const body = doc.getBody();
-
   const todayRange = doc.newRange().addElement(today.element).build();
   let searchResult = todayRange.getRangeElements()[0]!;
   let nextDailyBookmark: GoogleAppsScript.Document.Element | null = null;
@@ -204,8 +198,6 @@ function findNextBookmark(today: ElementInfo, allBookmarks: ElementInfo[]) {
 }
 
 function todayToNextDailyBookmark() {
-  const doc = DocumentApp.getActiveDocument();
-  const body = doc.getBody();
   const today = getBookmarkInfoById();
   const nextDailyBookmarkEle = findNextDailyBookmark(today);
   if (!nextDailyBookmarkEle) {
@@ -222,10 +214,6 @@ function todayToNextDailyBookmark() {
 }
 
 function todayToNextBookmark(replace = false) {
-  const doc = DocumentApp.getActiveDocument();
-  const body = doc.getBody();
-  const documentTab = doc.getActiveTab().asDocumentTab();
-
   const allBookmarks = getAllBookmarks(body, documentTab);
   const today = getBookmarkInfoById(undefined, allBookmarks);
   const nextBookmark = findNextBookmark(today, allBookmarks);
@@ -246,9 +234,6 @@ export function todayToCustomBookmark(customBookmarkId: string, replace = false)
     return;
   }
 
-  const doc = DocumentApp.getActiveDocument();
-  const documentTab = doc.getActiveTab().asDocumentTab();
-  const body = doc.getBody();
   const fromElements = getAllBookmarks(body, documentTab);
 
   const today = getBookmarkInfoById(todayId, fromElements);
@@ -290,7 +275,7 @@ Object.assign(globalThis, {
   replaceCustomBookmarkWithToday,
 });
 
-export function getTodayMenu(ui: GoogleAppsScript.Base.Ui) {
+export function getTodayMenu() {
   return ui.createMenu('Today')
     .addItem('Move to next Daily Bookmark', 'moveTodayToNextDailyBookmark')
     .addItem('Move to next bookmark', 'moveTodayToNextBookmark')

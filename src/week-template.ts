@@ -1,3 +1,5 @@
+import { body, ui } from "./utils";
+
 const DAY_NAMES = [
   'Sunday',
   'Monday',
@@ -127,9 +129,6 @@ function getOrdinal(day: number) {
  * etc.
  */
 function updateWeekTemplate(refDate: Date) {
-  const doc = DocumentApp.getActiveDocument();
-  const body = doc.getBody();
-
   // JavaScript:
   // Sunday = 0
   // Monday = 1
@@ -176,8 +175,6 @@ function updateWeekTemplate(refDate: Date) {
       formattedDate
     );
   }
-
-  doc.saveAndClose();
 }
 
 function updateCurrentWeekTemplate() {
@@ -191,7 +188,6 @@ function updateUpcomingWeekTemplate() {
 }
 
 export function updateCustomWeekTemplate() {
-  const ui = DocumentApp.getUi();
   const selectWeekPrompt = "Enter a date within the week you plan to use. "
     + "For best results use the date time string format (DTSF). "
     + 'e.g. for September 8th, 2026, you can enter "9/8/2026" '
@@ -213,7 +209,7 @@ Object.assign(globalThis, {
   updateCustomWeekDates: updateCustomWeekTemplate,
 });
 
-export function getWeekTemplateMenu(ui: GoogleAppsScript.Base.Ui) {
+export function getWeekTemplateMenu() {
   return ui.createMenu('Week Template')
     .addItem('Update Current Week', 'updateCurrentWeekDates')
     .addItem('Update Upcoming Week', 'updateUpcomingWeekDates')
