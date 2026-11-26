@@ -1,7 +1,7 @@
 import { body, documentTab, doc, ui } from "./utils";
 
-const MOVE_TO_CUSTOM_BOOKMARK_TITLE = "Move to custom bookmark";
-const REPLACE_CUSTOM_BOOKMARK_TITLE = "Replace custom bookmark";
+export const MOVE_TO_CUSTOM_BOOKMARK_TITLE = "Move to custom bookmark";
+export const REPLACE_CUSTOM_BOOKMARK_TITLE = "Replace custom bookmark";
 const DAILY_BOOKMARK_TEXT = "Daily Bookmark";
 
 /** 
@@ -274,12 +274,3 @@ Object.assign(globalThis, {
   moveTodayToCustomBookmark,
   replaceCustomBookmarkWithToday,
 });
-
-export function getTodayMenu() {
-  return ui.createMenu('Move Today')
-    .addItem('Move to next Daily Bookmark', 'moveTodayToNextDailyBookmark')
-    .addItem('Move to next bookmark', 'moveTodayToNextBookmark')
-    .addItem('Replace next bookmark', 'replaceNextBookmarkWithToday')
-    .addItem(MOVE_TO_CUSTOM_BOOKMARK_TITLE, 'moveTodayToCustomBookmark')
-    .addItem(REPLACE_CUSTOM_BOOKMARK_TITLE, 'replaceCustomBookmarkWithToday')
-}
