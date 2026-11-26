@@ -3,9 +3,9 @@ import { ui } from "./utils";
 
 export function getWeekTemplateMenu() {
   return ui.createMenu('Update Week Template')
-    .addItem('Update Current Week', 'updateCurrentWeekDates')
-    .addItem('Update Upcoming Week', 'updateUpcomingWeekDates')
-    .addItem('Update Custom Week', 'updateCustomWeekDates');
+    .addItem('Update Current Week', 'updateCurrentWeekTemplate')
+    .addItem('Update Upcoming Week', 'updateUpcomingWeekTemplate')
+    .addItem('Update Custom Week', 'updateCustomWeekTemplate');
 }
 
 export function getTodayMenu() {

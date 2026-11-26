@@ -204,7 +204,7 @@ export function updateCustomWeekTemplate() {
 }
 
 Object.assign(globalThis, {
-  updateCurrentWeekDates: updateCurrentWeekTemplate,
-  updateUpcomingWeekDates: updateUpcomingWeekTemplate,
-  updateCustomWeekDates: updateCustomWeekTemplate,
+  updateCurrentWeekTemplate,
+  updateUpcomingWeekTemplate,
+  updateCustomWeekTemplate,
 });
