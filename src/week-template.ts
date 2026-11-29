@@ -1,4 +1,4 @@
-import { body, ui } from "./utils";
+import { body } from "./utils";
 
 const DAY_NAMES = [
   'Sunday',
@@ -177,17 +177,18 @@ function updateWeekTemplate(refDate: Date) {
   }
 }
 
-function updateCurrentWeekTemplate() {
+export function updateCurrentWeekTemplate() {
   updateWeekTemplate(new Date());
 }
 
-function updateUpcomingWeekTemplate() {
+export function updateUpcomingWeekTemplate() {
   const nextWeek = new Date();
   nextWeek.setDate(nextWeek.getDate() + 7);
   updateWeekTemplate(nextWeek);
 }
 
 export function updateCustomWeekTemplate() {
+  const ui = DocumentApp.getUi();
   const selectWeekPrompt = "Enter a date within the week you plan to use. "
     + "For best results use the date time string format (DTSF). "
     + 'e.g. for September 8th, 2026, you can enter "9/8/2026" '
@@ -202,9 +203,3 @@ export function updateCustomWeekTemplate() {
   }
   updateWeekTemplate(refDate);
 }
-
-Object.assign(globalThis, {
-  updateCurrentWeekTemplate,
-  updateUpcomingWeekTemplate,
-  updateCustomWeekTemplate,
-});

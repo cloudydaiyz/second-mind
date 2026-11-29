@@ -1,4 +1,4 @@
-import { body, documentTab, doc, ui } from "./utils";
+import { body, documentTab, doc } from "./utils";
 
 export const MOVE_TO_CUSTOM_BOOKMARK_TITLE = "Move to custom bookmark";
 export const REPLACE_CUSTOM_BOOKMARK_TITLE = "Replace custom bookmark";
@@ -48,16 +48,22 @@ function moveElement(
 
   // Adjust targetIndex if moving downward within the same container
   if (parent && parent.getType() === targetContainer.getType()) {
+    console.time(`moveToElement getChildIndex`);
     const currentIndex = parent.getChildIndex(element);
+    console.timeEnd(`moveToElement getChildIndex`);
     if (currentIndex < targetIndex) {
       targetIndex--;
     }
   }
 
   // Detach the element (or use element.copy() if moving across different documents)
+  console.time(`moveToElement removeFromParent`);
   const detached = element.removeFromParent();
+  console.timeEnd(`moveToElement removeFromParent`);
   let inserted;
 
+  const insertTypeLabel = `moveToElement insert type ${type}`;
+  console.time(insertTypeLabel);
   switch (type) {
     case DocumentApp.ElementType.PARAGRAPH:
       inserted = targetContainer.insertParagraph(targetIndex, detached.asParagraph());
@@ -80,6 +86,7 @@ function moveElement(
     default:
       throw new Error("Unsupported element type for direct container insertion: " + type);
   }
+  console.timeEnd(insertTypeLabel);
 
   return inserted;
 }
@@ -93,6 +100,7 @@ function moveToElement(
   dstElement: ElementInfo,
   replace = false,
 ) {
+  console.time("moveToElement");
   console.log("srcElement text", srcElement.element.asText().getText());
   let srcIndex = srcElement.index;
   let dstIndex = dstElement.index;
@@ -108,17 +116,22 @@ function moveToElement(
 
   if (srcIndex < dstIndex) {
     while (srcIndex < dstIndex && srcIndex < body.getNumChildren()) {
+      console.time(`moveToElement moveElement ${srcIndex}`);
       moveElement(body.getChild(srcIndex + 1), body, srcIndex);
+      console.timeEnd(`moveToElement moveElement ${srcIndex}`);
       srcIndex++;
     }
   } else {
     const stopIndex = replace ? dstIndex : dstIndex + 1;
     while (srcIndex > stopIndex) {
+      console.time(`moveToElement moveElement ${srcIndex}`);
       moveElement(body.getChild(srcIndex - 1), body, srcIndex + 1);
+      console.timeEnd(`moveToElement moveElement ${srcIndex}`);
       srcIndex--;
     }
   }
   console.log("element moved");
+  console.timeEnd("moveToElement");
 }
 
 function getAllBookmarks(
@@ -241,36 +254,28 @@ export function todayToCustomBookmark(customBookmarkId: string, replace = false)
   moveToElement(today, customBookmark, replace);
 }
 
-function moveTodayToNextDailyBookmark() {
+export function moveTodayToNextDailyBookmark() {
   todayToNextDailyBookmark();
 }
 
-function moveTodayToNextBookmark() {
+export function moveTodayToNextBookmark() {
   todayToNextBookmark();
 }
 
-function replaceNextBookmarkWithToday() {
+export function replaceNextBookmarkWithToday() {
   todayToNextBookmark(true);
 }
 
-function moveTodayToCustomBookmark() {
+export function moveTodayToCustomBookmark() {
   const customBookmarkId = customBookmarkPrompt(MOVE_TO_CUSTOM_BOOKMARK_TITLE);
   if (customBookmarkId) {
     todayToCustomBookmark(customBookmarkId);
   }
 }
 
-function replaceCustomBookmarkWithToday() {
+export function replaceCustomBookmarkWithToday() {
   const customBookmarkId = customBookmarkPrompt(REPLACE_CUSTOM_BOOKMARK_TITLE);
   if (customBookmarkId) {
     todayToCustomBookmark(customBookmarkId, true);
   }
 }
-
-Object.assign(globalThis, {
-  moveTodayToNextDailyBookmark,
-  moveTodayToNextBookmark,
-  replaceNextBookmarkWithToday,
-  moveTodayToCustomBookmark,
-  replaceCustomBookmarkWithToday,
-});
