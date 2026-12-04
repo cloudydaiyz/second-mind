@@ -1,4 +1,4 @@
-import { MOVE_TO_CUSTOM_BOOKMARK_TITLE, moveTodayToCustomBookmark, moveTodayToNextBookmark, moveTodayToNextDailyBookmark, REPLACE_CUSTOM_BOOKMARK_TITLE, replaceCustomBookmarkWithToday, replaceNextBookmarkWithToday } from "./today";
+import { MOVE_TO_CUSTOM_BOOKMARK_TITLE, moveExampleHeading, moveTodayToCustomBookmark, moveTodayToNextBookmark, moveTodayToNextDailyBookmark, REPLACE_CUSTOM_BOOKMARK_TITLE, replaceCustomBookmarkWithToday, replaceNextBookmarkWithToday } from "./today";
 import { updateCurrentWeekTemplate, updateUpcomingWeekTemplate, updateCustomWeekTemplate } from "./week-template";
 
 Object.assign(globalThis, {
@@ -21,6 +21,7 @@ Object.assign(globalThis, {
   replaceNextBookmarkWithToday,
   moveTodayToCustomBookmark,
   replaceCustomBookmarkWithToday,
+  moveExampleHeading,
 });
 
 export function getTodayMenu() {
@@ -31,6 +32,7 @@ export function getTodayMenu() {
     .addItem('Replace next bookmark', 'replaceNextBookmarkWithToday')
     .addItem(MOVE_TO_CUSTOM_BOOKMARK_TITLE, 'moveTodayToCustomBookmark')
     .addItem(REPLACE_CUSTOM_BOOKMARK_TITLE, 'replaceCustomBookmarkWithToday')
+    .addItem('Move example heading', 'moveExampleHeading')
 }
 
 export function buildSecondMindMenu() {
