@@ -1,4 +1,4 @@
-import { body } from "./utils";
+import { body, MenuDefinition } from "./utils";
 
 const DAY_NAMES = [
   'Sunday',
@@ -202,4 +202,13 @@ export function updateCustomWeekTemplate() {
     return;
   }
   updateWeekTemplate(refDate);
+}
+
+export const weekTemplateDefinition: MenuDefinition = {
+  menuName: 'Update Week Template',
+  items: {
+    'Update Current Week': { updateCurrentWeekTemplate },
+    'Update Upcoming Week': { updateUpcomingWeekTemplate },
+    'Update Custom Week': { updateCurrentWeekTemplate },
+  }
 }

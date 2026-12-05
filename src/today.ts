@@ -1,4 +1,4 @@
-import { body, documentTab, doc } from "./utils";
+import { body, documentTab, doc, MenuDefinition } from "./utils";
 
 export const MOVE_TO_CUSTOM_BOOKMARK_TITLE = "Move to custom bookmark";
 export const REPLACE_CUSTOM_BOOKMARK_TITLE = "Replace custom bookmark";
@@ -307,4 +307,16 @@ export function moveExampleHeading() {
 
   const nextDailyBookmark = toElementInfo(nextDailyBookmarkEle, "daily-bookmark");
   moveToElement(headingInfo, nextDailyBookmark);
+}
+
+export const moveTodayDefinition: MenuDefinition = {
+  menuName: 'Move Today',
+  items: {
+    'Move to next Daily Bookmark': { moveTodayToNextDailyBookmark },
+    'Move to next bookmark': { moveTodayToNextBookmark },
+    'Replace next bookmark': { replaceNextBookmarkWithToday },
+    [MOVE_TO_CUSTOM_BOOKMARK_TITLE]: { moveTodayToCustomBookmark },
+    [REPLACE_CUSTOM_BOOKMARK_TITLE]: { replaceCustomBookmarkWithToday },
+    'Move example heading': { moveExampleHeading },
+  }
 }
