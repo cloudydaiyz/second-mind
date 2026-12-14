@@ -2,7 +2,10 @@ import { body, documentTab, doc, MenuDefinition } from "./utils";
 
 export const MOVE_TO_CUSTOM_BOOKMARK_TITLE = "Move to custom bookmark";
 export const REPLACE_CUSTOM_BOOKMARK_TITLE = "Replace custom bookmark";
+export const MOVE_HEADING_TO_CUSTOM_BOOKMARK_TITLE = "Move heading to custom bookmark";
+export const REPLACE_CUSTOM_BOOKMARK_TITLE_WITH_HEADING = "Replace custom bookmark with heading";
 const DAILY_BOOKMARK_TEXT = "Daily Bookmark";
+const HEADING_TEXT = "PLACEHOLDER HEADING";
 
 /** 
  * Information for a elemenet at a point in time. 
@@ -201,14 +204,27 @@ function findNextHeading(fromElement: ElementInfo | null, headingText: string) {
   return nextHeading;
 }
 
-function findNextBookmark(today: ElementInfo, allBookmarks: ElementInfo[]) {
+function findNextBookmark(bookmarkInfo: ElementInfo, allBookmarks: ElementInfo[]) {
   let nextBookmark: ElementInfo | null = null;
   for (let i = 0; i < allBookmarks.length - 1; i++) {
     console.log(i);
     const currentBookmark = allBookmarks[i]!;
-    if (currentBookmark.id == today.id) {
+    if (currentBookmark.id == bookmarkInfo.id) {
       console.log("bookmark found");
       nextBookmark = allBookmarks[i + 1]!;
+      break;
+    }
+  }
+  return nextBookmark;
+}
+
+function findNextBookmarkAfterElement(element: ElementInfo, allBookmarks: ElementInfo[]) {
+  let nextBookmark: ElementInfo | null = null;
+  for (let i = 0; i < allBookmarks.length - 1; i++) {
+    console.log(i);
+    const currentBookmark = allBookmarks[i]!;
+    if (body.getChildIndex(currentBookmark.element) > element.index) {
+      nextBookmark = currentBookmark;
       break;
     }
   }
@@ -231,13 +247,28 @@ function todayToNextBookmark(replace = false) {
   const allBookmarks = getAllBookmarks(documentTab);
   const today = getBookmarkInfoById(undefined, allBookmarks);
   const nextBookmark = findNextBookmark(today, allBookmarks);
-  console.log("nextBookmark:", nextBookmark);
-
   if (!nextBookmark) {
     console.error("Unable to perform action: next bookmark not found");
     return;
   }
   moveToElement(today, nextBookmark, replace);
+}
+
+function headingToNextBookmark(replace = false) {
+  let heading = findNextHeading(null, HEADING_TEXT);
+  if (!heading) {
+    throw new Error("Unable to perform action: unable to find heading.");
+  }
+  const headingInfo = toElementInfo(heading, "example-heading");
+
+  const allBookmarks = getAllBookmarks(documentTab);
+  const nextBookmark = findNextBookmarkAfterElement(headingInfo, allBookmarks);
+  if (!nextBookmark) {
+    console.error("Unable to perform action: next bookmark not found");
+    return;
+  }
+
+  moveToElement(headingInfo, nextBookmark, replace);
 }
 
 export function todayToCustomBookmark(customBookmarkId: string, replace = false) {
@@ -280,10 +311,7 @@ export function replaceCustomBookmarkWithToday() {
   }
 }
 
-// This does NOT change the heading ID!
-export function moveExampleHeading() {
-  const HEADING_TEXT = "PLACEHOLDER HEADING";
-
+export function moveHeadingToNextDailyBookmark() {
   let heading = findNextHeading(null, HEADING_TEXT);
   if (!heading) {
     throw new Error("Unable to perform action: unable to find heading.");
@@ -299,6 +327,14 @@ export function moveExampleHeading() {
   moveToElement(headingInfo, nextDailyBookmark);
 }
 
+function moveHeadingToNextBookmark() {
+  headingToNextBookmark();
+}
+
+function replaceNextBookmarkWithHeading() {
+  headingToNextBookmark(true);
+}
+
 export const moveTodayDefinition: MenuDefinition = {
   menuName: 'Move Today',
   items: {
@@ -307,6 +343,8 @@ export const moveTodayDefinition: MenuDefinition = {
     'Replace next bookmark': { replaceNextBookmarkWithToday },
     [MOVE_TO_CUSTOM_BOOKMARK_TITLE]: { moveTodayToCustomBookmark },
     [REPLACE_CUSTOM_BOOKMARK_TITLE]: { replaceCustomBookmarkWithToday },
-    'Move example heading': { moveExampleHeading },
+    'Move heading to next Daily Bookmark': { moveHeadingToNextDailyBookmark },
+    'Move heading to next bookmark': { moveHeadingToNextBookmark },
+    'Replace next bookmark with heading': { replaceNextBookmarkWithHeading },
   }
 }
