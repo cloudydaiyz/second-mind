@@ -3,7 +3,7 @@ import { body, documentTab, doc, MenuDefinition } from "./utils";
 export const MOVE_TO_CUSTOM_BOOKMARK_TITLE = "Move to custom bookmark";
 export const REPLACE_CUSTOM_BOOKMARK_TITLE = "Replace custom bookmark";
 export const MOVE_HEADING_TO_CUSTOM_BOOKMARK_TITLE = "Move heading to custom bookmark";
-export const REPLACE_CUSTOM_BOOKMARK_TITLE_WITH_HEADING = "Replace custom bookmark with heading";
+export const REPLACE_CUSTOM_BOOKMARK_WITH_HEADING_TITLE = "Replace custom bookmark with heading";
 const DAILY_BOOKMARK_TEXT = "Daily Bookmark";
 const HEADING_TEXT = "PLACEHOLDER HEADING";
 
@@ -285,6 +285,18 @@ export function todayToCustomBookmark(customBookmarkId: string, replace = false)
   moveToElement(today, customBookmark, replace);
 }
 
+export function headingToCustomBookmark(customBookmarkId: string, replace = false) {
+  let heading = findNextHeading(null, HEADING_TEXT);
+  if (!heading) {
+    throw new Error("Unable to perform action: unable to find heading.");
+  }
+  const headingInfo = toElementInfo(heading, "example-heading");
+
+  const fromElements = getAllBookmarks(documentTab);
+  const customBookmark = getBookmarkInfoById(customBookmarkId, fromElements);
+  moveToElement(headingInfo, customBookmark, replace);
+}
+
 export function moveTodayToNextDailyBookmark() {
   todayToNextDailyBookmark();
 }
@@ -335,6 +347,20 @@ function replaceNextBookmarkWithHeading() {
   headingToNextBookmark(true);
 }
 
+export function moveHeadingToCustomBookmark() {
+  const customBookmarkId = customBookmarkPrompt(MOVE_HEADING_TO_CUSTOM_BOOKMARK_TITLE);
+  if (customBookmarkId) {
+    headingToCustomBookmark(customBookmarkId);
+  }
+}
+
+export function replaceCustomBookmarkWithHeading() {
+  const customBookmarkId = customBookmarkPrompt(REPLACE_CUSTOM_BOOKMARK_WITH_HEADING_TITLE);
+  if (customBookmarkId) {
+    headingToCustomBookmark(customBookmarkId, true);
+  }
+}
+
 export const moveTodayDefinition: MenuDefinition = {
   menuName: 'Move Today',
   items: {
@@ -346,5 +372,7 @@ export const moveTodayDefinition: MenuDefinition = {
     'Move heading to next Daily Bookmark': { moveHeadingToNextDailyBookmark },
     'Move heading to next bookmark': { moveHeadingToNextBookmark },
     'Replace next bookmark with heading': { replaceNextBookmarkWithHeading },
+    [MOVE_HEADING_TO_CUSTOM_BOOKMARK_TITLE]: { moveHeadingToCustomBookmark },
+    [REPLACE_CUSTOM_BOOKMARK_WITH_HEADING_TITLE]: { replaceCustomBookmarkWithHeading },
   }
 }
