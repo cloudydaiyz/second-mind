@@ -2,8 +2,6 @@ import { body, documentTab, doc, MenuDefinition, TODAY_HEADING_TEXT } from "./ut
 
 export const MOVE_TO_CUSTOM_BOOKMARK_TITLE = "Move to custom bookmark";
 export const REPLACE_CUSTOM_BOOKMARK_TITLE = "Replace custom bookmark";
-export const MOVE_HEADING_TO_CUSTOM_BOOKMARK_TITLE = "Move heading to custom bookmark";
-export const REPLACE_CUSTOM_BOOKMARK_WITH_HEADING_TITLE = "Replace custom bookmark with heading";
 const DAILY_BOOKMARK_TEXT = "Daily Bookmark";
 
 /** 
@@ -230,31 +228,8 @@ function findNextBookmarkAfterElement(element: ElementInfo, allBookmarks: Elemen
   return nextBookmark;
 }
 
-function todayToNextDailyBookmark() {
-  const today = getBookmarkInfoById();
-  const nextDailyBookmarkEle = findNextHeading(today, DAILY_BOOKMARK_TEXT);
-  if (!nextDailyBookmarkEle) {
-    throw new Error("Unable to perform action: unable to find the next daily bookmark.");
-  }
-
-  const nextDailyBookmark = toElementInfo(nextDailyBookmarkEle, "daily-bookmark");
-  console.log(today.index, nextDailyBookmark.index);
-  moveToElement(today, nextDailyBookmark);
-}
-
-function todayToNextBookmark(replace = false) {
-  const allBookmarks = getAllBookmarks(documentTab);
-  const today = getBookmarkInfoById(undefined, allBookmarks);
-  const nextBookmark = findNextBookmark(today, allBookmarks);
-  if (!nextBookmark) {
-    console.error("Unable to perform action: next bookmark not found");
-    return;
-  }
-  moveToElement(today, nextBookmark, replace);
-}
-
-function headingToNextBookmark(replace = false) {
-  let heading = findNextHeading(null, TODAY_HEADING_TEXT);
+function headingToNextBookmark(headingText: string, replace = false) {
+  let heading = findNextHeading(null, headingText);
   if (!heading) {
     throw new Error("Unable to perform action: unable to find heading.");
   }
@@ -270,22 +245,8 @@ function headingToNextBookmark(replace = false) {
   moveToElement(headingInfo, nextBookmark, replace);
 }
 
-export function todayToCustomBookmark(customBookmarkId: string, replace = false) {
-  const scriptProperties = PropertiesService.getScriptProperties();
-  const todayId = scriptProperties.getProperty("todayId");
-  if (!todayId) {
-    console.error("Unable to perform action: todayId script property is not configured.");
-    return;
-  }
-
-  const fromElements = getAllBookmarks(documentTab);
-  const today = getBookmarkInfoById(todayId, fromElements);
-  const customBookmark = getBookmarkInfoById(customBookmarkId, fromElements);
-  moveToElement(today, customBookmark, replace);
-}
-
-export function headingToCustomBookmark(customBookmarkId: string, replace = false) {
-  let heading = findNextHeading(null, TODAY_HEADING_TEXT);
+export function headingToCustomBookmark(headingText: string, customBookmarkId: string, replace = false) {
+  let heading = findNextHeading(null, headingText);
   if (!heading) {
     throw new Error("Unable to perform action: unable to find heading.");
   }
@@ -296,34 +257,8 @@ export function headingToCustomBookmark(customBookmarkId: string, replace = fals
   moveToElement(headingInfo, customBookmark, replace);
 }
 
-export function moveTodayToNextDailyBookmark() {
-  todayToNextDailyBookmark();
-}
-
-export function moveTodayToNextBookmark() {
-  todayToNextBookmark();
-}
-
-export function replaceNextBookmarkWithToday() {
-  todayToNextBookmark(true);
-}
-
-export function moveTodayToCustomBookmark() {
-  const customBookmarkId = customBookmarkPrompt(MOVE_TO_CUSTOM_BOOKMARK_TITLE);
-  if (customBookmarkId) {
-    todayToCustomBookmark(customBookmarkId);
-  }
-}
-
-export function replaceCustomBookmarkWithToday() {
-  const customBookmarkId = customBookmarkPrompt(REPLACE_CUSTOM_BOOKMARK_TITLE);
-  if (customBookmarkId) {
-    todayToCustomBookmark(customBookmarkId, true);
-  }
-}
-
-export function moveHeadingToNextDailyBookmark() {
-  let heading = findNextHeading(null, TODAY_HEADING_TEXT);
+export function moveHeadingToNextDailyBookmark(headingText: string) {
+  let heading = findNextHeading(null, headingText);
   if (!heading) {
     throw new Error("Unable to perform action: unable to find heading.");
   }
@@ -338,25 +273,29 @@ export function moveHeadingToNextDailyBookmark() {
   moveToElement(headingInfo, nextDailyBookmark);
 }
 
-function moveHeadingToNextBookmark() {
-  headingToNextBookmark();
+function moveTodayToNextDailyBookmark() {
+  moveHeadingToNextDailyBookmark(TODAY_HEADING_TEXT);
 }
 
-function replaceNextBookmarkWithHeading() {
-  headingToNextBookmark(true);
+function moveTodayToNextBookmark() {
+  headingToNextBookmark(TODAY_HEADING_TEXT);
 }
 
-export function moveHeadingToCustomBookmark() {
-  const customBookmarkId = customBookmarkPrompt(MOVE_HEADING_TO_CUSTOM_BOOKMARK_TITLE);
+function replaceNextBookmarkWithToday() {
+  headingToNextBookmark(TODAY_HEADING_TEXT, true);
+}
+
+export function moveTodayToCustomBookmark() {
+  const customBookmarkId = customBookmarkPrompt(MOVE_TO_CUSTOM_BOOKMARK_TITLE);
   if (customBookmarkId) {
-    headingToCustomBookmark(customBookmarkId);
+    headingToCustomBookmark(TODAY_HEADING_TEXT, customBookmarkId);
   }
 }
 
-export function replaceCustomBookmarkWithHeading() {
-  const customBookmarkId = customBookmarkPrompt(REPLACE_CUSTOM_BOOKMARK_WITH_HEADING_TITLE);
+export function replaceCustomBookmarkWithToday() {
+  const customBookmarkId = customBookmarkPrompt(REPLACE_CUSTOM_BOOKMARK_TITLE);
   if (customBookmarkId) {
-    headingToCustomBookmark(customBookmarkId, true);
+    headingToCustomBookmark(TODAY_HEADING_TEXT, customBookmarkId, true);
   }
 }
 
@@ -368,10 +307,5 @@ export const moveTodayDefinition: MenuDefinition = {
     'Replace next bookmark': { replaceNextBookmarkWithToday },
     [MOVE_TO_CUSTOM_BOOKMARK_TITLE]: { moveTodayToCustomBookmark },
     [REPLACE_CUSTOM_BOOKMARK_TITLE]: { replaceCustomBookmarkWithToday },
-    'Move heading to next Daily Bookmark': { moveHeadingToNextDailyBookmark },
-    'Move heading to next bookmark': { moveHeadingToNextBookmark },
-    'Replace next bookmark with heading': { replaceNextBookmarkWithHeading },
-    [MOVE_HEADING_TO_CUSTOM_BOOKMARK_TITLE]: { moveHeadingToCustomBookmark },
-    [REPLACE_CUSTOM_BOOKMARK_WITH_HEADING_TITLE]: { replaceCustomBookmarkWithHeading },
   }
 }
