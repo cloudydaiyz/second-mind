@@ -207,8 +207,8 @@ export function updateCustomWeekTemplate() {
 export const weekTemplateDefinition: MenuDefinition = {
   menuName: 'Update Week Template',
   items: {
-    'Update Current Week': { updateCurrentWeekTemplate },
-    'Update Upcoming Week': { updateUpcomingWeekTemplate },
-    'Update Custom Week': { updateCurrentWeekTemplate },
+    'Update with current week': { updateCurrentWeekTemplate },
+    'Update with upcoming week': { updateUpcomingWeekTemplate },
+    'Update with custom week': { updateCurrentWeekTemplate },
   }
 }
