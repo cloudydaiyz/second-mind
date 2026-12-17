@@ -1,3 +1,5 @@
+import { body, MenuDefinition } from "./utils";
+
 const DAY_NAMES = [
   'Sunday',
   'Monday',
@@ -127,9 +129,6 @@ function getOrdinal(day: number) {
  * etc.
  */
 function updateWeekTemplate(refDate: Date) {
-  const doc = DocumentApp.getActiveDocument();
-  const body = doc.getBody();
-
   // JavaScript:
   // Sunday = 0
   // Monday = 1
@@ -176,15 +175,13 @@ function updateWeekTemplate(refDate: Date) {
       formattedDate
     );
   }
-
-  doc.saveAndClose();
 }
 
-function updateCurrentWeekTemplate() {
+export function updateCurrentWeekTemplate() {
   updateWeekTemplate(new Date());
 }
 
-function updateUpcomingWeekTemplate() {
+export function updateUpcomingWeekTemplate() {
   const nextWeek = new Date();
   nextWeek.setDate(nextWeek.getDate() + 7);
   updateWeekTemplate(nextWeek);
@@ -207,15 +204,11 @@ export function updateCustomWeekTemplate() {
   updateWeekTemplate(refDate);
 }
 
-Object.assign(globalThis, {
-  updateCurrentWeekDates: updateCurrentWeekTemplate,
-  updateUpcomingWeekDates: updateUpcomingWeekTemplate,
-  updateCustomWeekDates: updateCustomWeekTemplate,
-});
-
-export function getWeekTemplateMenu(ui: GoogleAppsScript.Base.Ui) {
-  return ui.createMenu('Week Template')
-    .addItem('Update Current Week', 'updateCurrentWeekDates')
-    .addItem('Update Upcoming Week', 'updateUpcomingWeekDates')
-    .addItem('Update Custom Week', 'updateCustomWeekDates');
+export const weekTemplateDefinition: MenuDefinition = {
+  menuName: 'Update Week Template',
+  items: {
+    'Update with current week': { updateCurrentWeekTemplate },
+    'Update with upcoming week': { updateUpcomingWeekTemplate },
+    'Update with custom week': { updateCurrentWeekTemplate },
+  }
 }

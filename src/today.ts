@@ -1,5 +1,7 @@
-const MOVE_TO_CUSTOM_BOOKMARK_TITLE = "Move to custom bookmark";
-const REPLACE_CUSTOM_BOOKMARK_TITLE = "Replace custom bookmark";
+import { body, documentTab, doc, MenuDefinition, TODAY_HEADING_TEXT } from "./utils";
+
+export const MOVE_TO_CUSTOM_BOOKMARK_TITLE = "Move to custom bookmark";
+export const REPLACE_CUSTOM_BOOKMARK_TITLE = "Replace custom bookmark";
 const DAILY_BOOKMARK_TEXT = "Daily Bookmark";
 
 /** 
@@ -10,6 +12,14 @@ interface ElementInfo {
   id: string;
   element: GoogleAppsScript.Document.Element;
   index: number;
+}
+
+function toElementInfo(element: GoogleAppsScript.Document.Element, id: string = "") {
+  return {
+    id,
+    element,
+    index: body.getChildIndex(element),
+  }
 }
 
 function customBookmarkPrompt(title: string) {
@@ -46,16 +56,22 @@ function moveElement(
 
   // Adjust targetIndex if moving downward within the same container
   if (parent && parent.getType() === targetContainer.getType()) {
+    console.time(`moveToElement getChildIndex`);
     const currentIndex = parent.getChildIndex(element);
+    console.timeEnd(`moveToElement getChildIndex`);
     if (currentIndex < targetIndex) {
       targetIndex--;
     }
   }
 
   // Detach the element (or use element.copy() if moving across different documents)
+  console.time(`moveToElement removeFromParent`);
   const detached = element.removeFromParent();
+  console.timeEnd(`moveToElement removeFromParent`);
   let inserted;
 
+  const insertTypeLabel = `moveToElement insert type ${type}`;
+  console.time(insertTypeLabel);
   switch (type) {
     case DocumentApp.ElementType.PARAGRAPH:
       inserted = targetContainer.insertParagraph(targetIndex, detached.asParagraph());
@@ -78,6 +94,7 @@ function moveElement(
     default:
       throw new Error("Unsupported element type for direct container insertion: " + type);
   }
+  console.timeEnd(insertTypeLabel);
 
   return inserted;
 }
@@ -91,9 +108,8 @@ function moveToElement(
   dstElement: ElementInfo,
   replace = false,
 ) {
+  console.time("moveToElement");
   console.log("srcElement text", srcElement.element.asText().getText());
-  const body = DocumentApp.getActiveDocument().getBody();
-
   let srcIndex = srcElement.index;
   let dstIndex = dstElement.index;
   if (replace) {
@@ -108,30 +124,28 @@ function moveToElement(
 
   if (srcIndex < dstIndex) {
     while (srcIndex < dstIndex && srcIndex < body.getNumChildren()) {
+      console.time(`moveToElement moveElement ${srcIndex}`);
       moveElement(body.getChild(srcIndex + 1), body, srcIndex);
+      console.timeEnd(`moveToElement moveElement ${srcIndex}`);
       srcIndex++;
     }
   } else {
     const stopIndex = replace ? dstIndex : dstIndex + 1;
     while (srcIndex > stopIndex) {
+      console.time(`moveToElement moveElement ${srcIndex}`);
       moveElement(body.getChild(srcIndex - 1), body, srcIndex + 1);
+      console.timeEnd(`moveToElement moveElement ${srcIndex}`);
       srcIndex--;
     }
   }
   console.log("element moved");
+  console.timeEnd("moveToElement");
 }
 
-function getAllBookmarks(
-  body: GoogleAppsScript.Document.Body,
-  documentTab: GoogleAppsScript.Document.DocumentTab
-): ElementInfo[] {
+function getAllBookmarks(documentTab: GoogleAppsScript.Document.DocumentTab): ElementInfo[] {
   const allBookmarks: ElementInfo[] = documentTab.getBookmarks().map(bookmark => {
     const element = bookmark.getPosition().getElement();
-    return {
-      id: bookmark.getId(),
-      element,
-      index: body.getChildIndex(element),
-    }
+    return toElementInfo(element, bookmark.getId());
   });
   allBookmarks.sort((a, b) => a.index - b.index);
   return allBookmarks;
@@ -148,10 +162,7 @@ function getBookmarkInfoById(id?: string, fromElements?: ElementInfo[]): Element
   }
 
   if (!fromElements) {
-    const doc = DocumentApp.getActiveDocument();
-    const body = doc.getBody();
-    const documentTab = doc.getActiveTab().asDocumentTab();
-    fromElements = getAllBookmarks(body, documentTab);
+    fromElements = getAllBookmarks(documentTab);
   }
 
   console.log(id, fromElements.map(b => b.id));
@@ -162,22 +173,23 @@ function getBookmarkInfoById(id?: string, fromElements?: ElementInfo[]): Element
   return bookmark;
 }
 
-function findNextDailyBookmark(today: ElementInfo) {
-  const doc = DocumentApp.getActiveDocument();
-  const body = doc.getBody();
+function findNextHeading(fromElement: ElementInfo | null, headingText: string) {
+  let firstSearchResult = null;
+  if (fromElement) {
+    const fromElementRange = doc.newRange().addElement(fromElement.element).build();
+    firstSearchResult = fromElementRange.getRangeElements()[0]!;
+  }
 
-  const todayRange = doc.newRange().addElement(today.element).build();
-  let searchResult = todayRange.getRangeElements()[0]!;
-  let nextDailyBookmark: GoogleAppsScript.Document.Element | null = null;
-  searchResult = body.findElement(
+  let nextHeading: GoogleAppsScript.Document.Element | null = null;
+  let searchResult = body.findElement(
     DocumentApp.ElementType.PARAGRAPH,
-    searchResult,
+    firstSearchResult,
   );
 
   while (searchResult) {
     const found = searchResult.getElement().asParagraph();
-    if (found.getText() == DAILY_BOOKMARK_TEXT && found.getHeading() !== DocumentApp.ParagraphHeading.NORMAL) {
-      nextDailyBookmark = found;
+    if (found.getText() == headingText && found.getHeading() !== DocumentApp.ParagraphHeading.NORMAL) {
+      nextHeading = found;
       break;
     }
 
@@ -186,115 +198,100 @@ function findNextDailyBookmark(today: ElementInfo) {
       searchResult,
     );
   }
-  return nextDailyBookmark;
+  return nextHeading;
 }
 
-function findNextBookmark(today: ElementInfo, allBookmarks: ElementInfo[]) {
+function findNextBookmarkAfterElement(element: ElementInfo, allBookmarks: ElementInfo[]) {
   let nextBookmark: ElementInfo | null = null;
   for (let i = 0; i < allBookmarks.length - 1; i++) {
     console.log(i);
     const currentBookmark = allBookmarks[i]!;
-    if (currentBookmark.id == today.id) {
-      console.log("bookmark found");
-      nextBookmark = allBookmarks[i + 1]!;
+    if (body.getChildIndex(currentBookmark.element) > element.index) {
+      nextBookmark = currentBookmark;
       break;
     }
   }
   return nextBookmark;
 }
 
-function todayToNextDailyBookmark() {
-  const doc = DocumentApp.getActiveDocument();
-  const body = doc.getBody();
-  const today = getBookmarkInfoById();
-  const nextDailyBookmarkEle = findNextDailyBookmark(today);
-  if (!nextDailyBookmarkEle) {
-    throw new Error("Unable to perform action: unable to find the next daily bookmark.");
+function headingToNextBookmark(headingText: string, replace = false) {
+  let heading = findNextHeading(null, headingText);
+  if (!heading) {
+    throw new Error("Unable to perform action: unable to find heading.");
   }
+  const headingInfo = toElementInfo(heading, "example-heading");
 
-  const nextDailyBookmark: ElementInfo = {
-    id: "daily-bookmark",
-    element: nextDailyBookmarkEle,
-    index: body.getChildIndex(nextDailyBookmarkEle),
-  }
-  console.log(today.index, nextDailyBookmark.index);
-  moveToElement(today, nextDailyBookmark);
-}
-
-function todayToNextBookmark(replace = false) {
-  const doc = DocumentApp.getActiveDocument();
-  const body = doc.getBody();
-  const documentTab = doc.getActiveTab().asDocumentTab();
-
-  const allBookmarks = getAllBookmarks(body, documentTab);
-  const today = getBookmarkInfoById(undefined, allBookmarks);
-  const nextBookmark = findNextBookmark(today, allBookmarks);
-  console.log("nextBookmark:", nextBookmark);
-
+  const allBookmarks = getAllBookmarks(documentTab);
+  const nextBookmark = findNextBookmarkAfterElement(headingInfo, allBookmarks);
   if (!nextBookmark) {
     console.error("Unable to perform action: next bookmark not found");
     return;
   }
-  moveToElement(today, nextBookmark, replace);
+
+  moveToElement(headingInfo, nextBookmark, replace);
 }
 
-export function todayToCustomBookmark(customBookmarkId: string, replace = false) {
-  const scriptProperties = PropertiesService.getScriptProperties();
-  const todayId = scriptProperties.getProperty("todayId");
-  if (!todayId) {
-    console.error("Unable to perform action: todayId script property is not configured.");
-    return;
+export function headingToCustomBookmark(headingText: string, customBookmarkId: string, replace = false) {
+  let heading = findNextHeading(null, headingText);
+  if (!heading) {
+    throw new Error("Unable to perform action: unable to find heading.");
   }
+  const headingInfo = toElementInfo(heading, "example-heading");
 
-  const doc = DocumentApp.getActiveDocument();
-  const documentTab = doc.getActiveTab().asDocumentTab();
-  const body = doc.getBody();
-  const fromElements = getAllBookmarks(body, documentTab);
-
-  const today = getBookmarkInfoById(todayId, fromElements);
+  const fromElements = getAllBookmarks(documentTab);
   const customBookmark = getBookmarkInfoById(customBookmarkId, fromElements);
-  moveToElement(today, customBookmark, replace);
+  moveToElement(headingInfo, customBookmark, replace);
+}
+
+export function moveHeadingToNextDailyBookmark(headingText: string) {
+  let heading = findNextHeading(null, headingText);
+  if (!heading) {
+    throw new Error("Unable to perform action: unable to find heading.");
+  }
+  const headingInfo = toElementInfo(heading, "example-heading");
+
+  const nextDailyBookmarkEle = findNextHeading(headingInfo, DAILY_BOOKMARK_TEXT);
+  if (!nextDailyBookmarkEle) {
+    throw new Error("Unable to perform action: unable to find the next daily bookmark.");
+  }
+  const nextDailyBookmark = toElementInfo(nextDailyBookmarkEle, "daily-bookmark");
+
+  moveToElement(headingInfo, nextDailyBookmark);
 }
 
 function moveTodayToNextDailyBookmark() {
-  todayToNextDailyBookmark();
+  moveHeadingToNextDailyBookmark(TODAY_HEADING_TEXT);
 }
 
 function moveTodayToNextBookmark() {
-  todayToNextBookmark();
+  headingToNextBookmark(TODAY_HEADING_TEXT);
 }
 
 function replaceNextBookmarkWithToday() {
-  todayToNextBookmark(true);
+  headingToNextBookmark(TODAY_HEADING_TEXT, true);
 }
 
-function moveTodayToCustomBookmark() {
+export function moveTodayToCustomBookmark() {
   const customBookmarkId = customBookmarkPrompt(MOVE_TO_CUSTOM_BOOKMARK_TITLE);
   if (customBookmarkId) {
-    todayToCustomBookmark(customBookmarkId);
+    headingToCustomBookmark(TODAY_HEADING_TEXT, customBookmarkId);
   }
 }
 
-function replaceCustomBookmarkWithToday() {
+export function replaceCustomBookmarkWithToday() {
   const customBookmarkId = customBookmarkPrompt(REPLACE_CUSTOM_BOOKMARK_TITLE);
   if (customBookmarkId) {
-    todayToCustomBookmark(customBookmarkId, true);
+    headingToCustomBookmark(TODAY_HEADING_TEXT, customBookmarkId, true);
   }
 }
 
-Object.assign(globalThis, {
-  moveTodayToNextDailyBookmark,
-  moveTodayToNextBookmark,
-  replaceNextBookmarkWithToday,
-  moveTodayToCustomBookmark,
-  replaceCustomBookmarkWithToday,
-});
-
-export function getTodayMenu(ui: GoogleAppsScript.Base.Ui) {
-  return ui.createMenu('Today')
-    .addItem('Move to next Daily Bookmark', 'moveTodayToNextDailyBookmark')
-    .addItem('Move to next bookmark', 'moveTodayToNextBookmark')
-    .addItem('Replace next bookmark', 'replaceNextBookmarkWithToday')
-    .addItem(MOVE_TO_CUSTOM_BOOKMARK_TITLE, 'moveTodayToCustomBookmark')
-    .addItem(REPLACE_CUSTOM_BOOKMARK_TITLE, 'replaceCustomBookmarkWithToday')
+export const moveTodayDefinition: MenuDefinition = {
+  menuName: 'Move Today',
+  items: {
+    'Move to next Daily Bookmark': { moveTodayToNextDailyBookmark },
+    'Move to next bookmark': { moveTodayToNextBookmark },
+    'Replace next bookmark': { replaceNextBookmarkWithToday },
+    [MOVE_TO_CUSTOM_BOOKMARK_TITLE]: { moveTodayToCustomBookmark },
+    [REPLACE_CUSTOM_BOOKMARK_TITLE]: { replaceCustomBookmarkWithToday },
+  }
 }

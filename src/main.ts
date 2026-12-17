@@ -1,4 +1,4 @@
-import { buildSecondMindMenu } from "./utils";
+import { buildSecondMindMenu } from "./menu";
 
 function onOpen() {
   buildSecondMindMenu().addToUi();
