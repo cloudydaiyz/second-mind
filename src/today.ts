@@ -1,11 +1,10 @@
-import { body, documentTab, doc, MenuDefinition } from "./utils";
+import { body, documentTab, doc, MenuDefinition, TODAY_HEADING_TEXT } from "./utils";
 
 export const MOVE_TO_CUSTOM_BOOKMARK_TITLE = "Move to custom bookmark";
 export const REPLACE_CUSTOM_BOOKMARK_TITLE = "Replace custom bookmark";
 export const MOVE_HEADING_TO_CUSTOM_BOOKMARK_TITLE = "Move heading to custom bookmark";
 export const REPLACE_CUSTOM_BOOKMARK_WITH_HEADING_TITLE = "Replace custom bookmark with heading";
 const DAILY_BOOKMARK_TEXT = "Daily Bookmark";
-const HEADING_TEXT = "PLACEHOLDER HEADING";
 
 /** 
  * Information for a elemenet at a point in time. 
@@ -255,7 +254,7 @@ function todayToNextBookmark(replace = false) {
 }
 
 function headingToNextBookmark(replace = false) {
-  let heading = findNextHeading(null, HEADING_TEXT);
+  let heading = findNextHeading(null, TODAY_HEADING_TEXT);
   if (!heading) {
     throw new Error("Unable to perform action: unable to find heading.");
   }
@@ -286,7 +285,7 @@ export function todayToCustomBookmark(customBookmarkId: string, replace = false)
 }
 
 export function headingToCustomBookmark(customBookmarkId: string, replace = false) {
-  let heading = findNextHeading(null, HEADING_TEXT);
+  let heading = findNextHeading(null, TODAY_HEADING_TEXT);
   if (!heading) {
     throw new Error("Unable to perform action: unable to find heading.");
   }
@@ -324,7 +323,7 @@ export function replaceCustomBookmarkWithToday() {
 }
 
 export function moveHeadingToNextDailyBookmark() {
-  let heading = findNextHeading(null, HEADING_TEXT);
+  let heading = findNextHeading(null, TODAY_HEADING_TEXT);
   if (!heading) {
     throw new Error("Unable to perform action: unable to find heading.");
   }
