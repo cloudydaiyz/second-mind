@@ -201,20 +201,6 @@ function findNextHeading(fromElement: ElementInfo | null, headingText: string) {
   return nextHeading;
 }
 
-function findNextBookmark(bookmarkInfo: ElementInfo, allBookmarks: ElementInfo[]) {
-  let nextBookmark: ElementInfo | null = null;
-  for (let i = 0; i < allBookmarks.length - 1; i++) {
-    console.log(i);
-    const currentBookmark = allBookmarks[i]!;
-    if (currentBookmark.id == bookmarkInfo.id) {
-      console.log("bookmark found");
-      nextBookmark = allBookmarks[i + 1]!;
-      break;
-    }
-  }
-  return nextBookmark;
-}
-
 function findNextBookmarkAfterElement(element: ElementInfo, allBookmarks: ElementInfo[]) {
   let nextBookmark: ElementInfo | null = null;
   for (let i = 0; i < allBookmarks.length - 1; i++) {
